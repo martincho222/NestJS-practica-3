@@ -1,10 +1,21 @@
 import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class LoginUserDto {
+  @ApiProperty({
+    description: 'Registered user email.',
+    example: 'user@example.com',
+  })
   @IsEmail()
   @IsString()
   email: string;
 
+  @ApiProperty({
+    description: 'User account password.',
+    minLength: 6,
+    maxLength: 50,
+    example: 'Teslo1234',
+  })
   @IsString()
   @MinLength(6)
   @MaxLength(50)
@@ -13,6 +24,4 @@ export class LoginUserDto {
       'The password must have a Uppercase, lowercase letter and a number',
   })
   password: string;
-
-
 }
