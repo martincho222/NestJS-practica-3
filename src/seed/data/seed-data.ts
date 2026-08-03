@@ -15,12 +15,35 @@ type ValidSizes = 'XS'|'S'|'M'|'L'|'XL'|'XXL'|'XXXL';
 type ValidTypes = 'shirts'|'pants'|'hoodies'|'hats';
 
 
+interface SeedUser {
+    email: string;
+    password: string;
+    fullName: string;
+    roles: string[];
+}
+
 interface SeedData {
+    users: SeedUser[];
     products: SeedProduct[];
 }
 
 
 export const initialData: SeedData = {
+    users: [
+        {
+            email: 'admin@teslo.com',
+            password: 'Admin123',
+            fullName: 'Admin User',
+            roles: ['admin']
+        },
+       {
+            email: 'admin1@teslo.com',
+            password: 'Admin1234',
+            fullName: 'Admin User1',
+            roles: ['user', 'super']
+        },
+
+    ],
     products: [
         {
             description: "Introducing the Tesla Chill Collection. The Men’s Chill Crew Neck Sweatshirt has a premium, heavyweight exterior and soft fleece interior for comfort in any season. The sweatshirt features a subtle thermoplastic polyurethane T logo on the chest and a Tesla wordmark below the back collar. Made from 60% cotton and 40% recycled polyester.",
