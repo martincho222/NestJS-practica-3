@@ -2,241 +2,272 @@
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)](https://nestjs.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Licencia](https://img.shields.io/badge/Licencia-UNLICENSED-lightgrey)](./package.json)
-[![CI](https://img.shields.io/badge/CI-Not%20Configured-lightgrey)](#)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14.3-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-API REST para e-commerce construida con NestJS, PostgreSQL, TypeORM y autenticacion JWT.
+API de e-commerce desarrollada con NestJS, TypeScript, PostgreSQL y TypeORM. Incluye autenticacion JWT con roles, gestion de productos, carga de imagenes, datos iniciales y mensajeria en tiempo real con Socket.IO.
 
-## Tabla de Contenidos
+> Este repositorio contiene la API. La carpeta `Teslo Frontend/` no contiene actualmente una aplicacion frontend implementada.
 
-- [Resumen](#resumen)
-- [Stack Tecnologico](#stack-tecnologico)
-- [Arquitectura del Proyecto](#arquitectura-del-proyecto)
-- [Variables de Entorno](#variables-de-entorno)
-- [Ejecucion Local](#ejecucion-local)
-- [Ejecucion con Docker](#ejecucion-con-docker)
-- [Documentacion Swagger](#documentacion-swagger)
-- [Tabla de Endpoints](#tabla-de-endpoints)
-- [Modulos y Funcionalidades](#modulos-y-funcionalidades)
-- [Scripts Disponibles](#scripts-disponibles)
-- [Flujo Recomendado de Desarrollo](#flujo-recomendado-de-desarrollo)
-- [Notas de Produccion](#notas-de-produccion)
+## Contenido
 
-## Resumen
+- [Caracteristicas](#caracteristicas)
+- [Tecnologias](#tecnologias)
+- [Requisitos](#requisitos)
+- [Puesta en marcha](#puesta-en-marcha)
+- [Configuracion](#configuracion)
+- [API REST](#api-rest)
+- [WebSocket](#websocket)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Scripts](#scripts)
+- [Pruebas](#pruebas)
+- [Consideraciones de produccion](#consideraciones-de-produccion)
 
-Este proyecto expone endpoints para:
+## Caracteristicas
 
-- autenticacion y autorizacion por roles
-- gestion de productos
-- carga y consulta de imagenes
-- inicializacion de datos con seed
+- Registro, login y validacion de usuarios con JWT.
+- Autorizacion basada en los roles `admin`, `super-user` y `user`.
+- CRUD de productos con busqueda por UUID, titulo o slug.
+- Paginacion mediante `limit` y `offset`.
+- Carga y entrega de imagenes de productos.
+- Seed con usuarios y catalogo de ejemplo.
+- Gateway Socket.IO para intercambio de mensajes.
+- Validacion global de DTOs y documentacion OpenAPI con Swagger.
 
-La API usa un prefijo global en rutas:
+## Tecnologias
 
-- Base URL: http://localhost:3000/api
+- Node.js 20.x y TypeScript 5.7.
+- NestJS 11.
+- PostgreSQL 14.3.
+- TypeORM, Passport y JWT.
+- Socket.IO.
+- Jest, Supertest y ESLint.
 
-## Stack Tecnologico
+## Requisitos
 
-- NestJS 11
-- TypeScript
-- PostgreSQL 14
-- TypeORM
-- Passport + JWT
-- class-validator y class-transformer
-- Swagger (OpenAPI)
+- Node.js 20.x y npm.
+- Docker Desktop con Docker Compose, o una instancia accesible de PostgreSQL 14.3.
+- Variables de entorno configuradas en un archivo `.env` en la raiz.
 
-## Arquitectura del Proyecto
+## Puesta en marcha
 
-Estructura principal en src:
-
-- auth: login, registro, guardas JWT, autorizacion por roles
-- products: CRUD de productos y relacion con imagenes
-- files: upload de archivos y entrega de imagenes estaticas
-- seed: carga de datos de ejemplo
-- common: DTOs compartidos
-
-Detalles tecnicos relevantes:
-
-- Prefijo global de API configurado en main.ts: api
-- Validacion global activa con whitelist y forbidNonWhitelisted
-- Swagger inicializado en la ruta api
-- TypeORM configurado con autoLoadEntities y synchronize=true (entorno de desarrollo)
-
-## Variables de Entorno
-
-Usa como base el archivo .env.template y crea tu archivo .env en la raiz.
-
-Variables requeridas:
-
-| Variable | Descripcion | Ejemplo |
-|---|---|---|
-| DB_HOST | Host de PostgreSQL | localhost |
-| DB_PORT | Puerto de PostgreSQL | 5432 |
-| DB_NAME | Nombre de base de datos | teslodb |
-| DB_USER | Usuario de PostgreSQL | postgres |
-| DB_PASSWORD | Contrasena de PostgreSQL | 123456 |
-| PORT | Puerto HTTP de la API | 3000 |
-| HOST_API | URL base publica para construir URLs de archivos | http://localhost:3000/api |
-| JWT_SECRET | Secreto para firma de tokens JWT | super-secret-key |
-
-Ejemplo de .env:
-
-```env
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=teslodb
-DB_USER=postgres
-DB_PASSWORD=123456
-
-PORT=3000
-HOST_API=http://localhost:3000/api
-JWT_SECRET=change-me
-```
-
-## Ejecucion Local
-
-1. Clonar el repositorio.
-
-```bash
-git clone <url-del-repositorio>
-cd teslo-shop
-```
-
-2. Instalar dependencias.
+1. Instala las dependencias y prepara la configuracion:
 
 ```bash
 npm install
+cp .env.template .env
 ```
 
-3. Crear y completar .env a partir de .env.template.
+Revisa los valores de `.env` antes de continuar. El archivo es necesario tanto para la API como para Docker Compose.
 
-4. Levantar PostgreSQL (con Docker recomendado).
+2. Inicia PostgreSQL con la configuracion incluida:
 
 ```bash
 docker compose up -d
+docker compose ps
 ```
 
-5. Levantar la API en modo desarrollo.
+El compose levanta exclusivamente la base de datos en el servicio `db` (`postgres:14.3`), expuesto en `localhost:5432`, y persiste sus datos en `./postgres`.
+
+3. Inicia la API en desarrollo:
 
 ```bash
 npm run start:dev
 ```
 
-6. Ejecutar seed inicial de datos (opcional, recomendado en primera corrida).
+La API queda disponible en `http://localhost:3000` y utiliza `/api` como prefijo global.
 
-Nota: este endpoint requiere JWT con rol admin.
-
-```bash
-curl -H "Authorization: Bearer <token>" http://localhost:3000/api/seed
-```
-
-## Ejecucion con Docker
-
-El proyecto incluye docker-compose.yaml para la base de datos PostgreSQL.
-
-Comandos utiles:
+Para ejecutar una compilacion de produccion:
 
 ```bash
-docker compose up -d
-docker compose ps
-docker compose down
+npm run build
+npm run start:prod
 ```
 
-Servicio definido:
+## Configuracion
 
-- db (postgres:14.3)
-- puerto local 5432
-- volumen persistente en ./postgres
+Usa `.env.template` como referencia. Estas son las variables utilizadas por la aplicacion:
 
-## Documentacion Swagger
+| Variable | Descripcion | Valor de referencia |
+|---|---|---|
+| `STAGE` | Activa SSL de TypeORM cuando vale `prod` | `dev` |
+| `DB_HOST` | Host de PostgreSQL | `localhost` |
+| `DB_PORT` | Puerto de PostgreSQL | `5432` |
+| `DB_NAME` | Nombre de la base de datos | `TesloDB` |
+| `DB_USER` | Usuario de PostgreSQL | `martincho` |
+| `DB_PASSWORD` | Contrasena de PostgreSQL | Definida en `.env.template` |
+| `PORT` | Puerto HTTP de la API | `3000` |
+| `HOST_API` | Base publica usada en las URLs de imagenes | `http://localhost:3000/api` |
+| `JWT_SECRET` | Secreto para firmar y validar JWT | Definido en `.env.template` |
 
-La documentacion OpenAPI se genera automaticamente con decorators de NestJS.
+Ejemplo minimo:
 
-- Swagger UI: http://localhost:3000/api
+```env
+STAGE=dev
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=TesloDB
+DB_USER=martincho
+DB_PASSWORD=change-this-password
+PORT=3000
+HOST_API=http://localhost:3000/api
+JWT_SECRET=change-this-secret
+```
 
-Incluye:
+La aplicacion habilita CORS y aplica validacion global con `whitelist` y `forbidNonWhitelisted`. TypeORM usa `synchronize: true`, una configuracion apropiada solo para desarrollo.
 
-- endpoints por modulo
-- DTOs de request
-- DTOs de response (incluyendo respuestas personalizadas, por ejemplo autenticacion con token)
-- codigos de estado y seguridad bearer auth
+## API REST
 
-## Tabla de Endpoints
+Base URL: `http://localhost:3000/api`
 
-Base URL: http://localhost:3000/api
+### Autenticacion
 
-| Modulo | Metodo | Ruta | Auth requerida |
-|---|---|---|---|
-| Auth | POST | /auth/register | Publica |
-| Auth | POST | /auth/login | Publica |
-| Auth | GET | /auth/check-status | Bearer JWT |
-| Auth | GET | /auth/private | Bearer JWT |
-| Auth | GET | /auth/private2 | Bearer JWT + Rol: admin o superUser |
-| Auth | GET | /auth/private3 | Bearer JWT + Rol: admin |
-| Products | POST | /products | Bearer JWT |
-| Products | GET | /products | Publica |
-| Products | GET | /products/:term | Publica |
-| Products | PATCH | /products/:id | Bearer JWT + Rol: admin |
-| Products | DELETE | /products/:id | Publica |
-| Files | POST | /files/product | Publica |
-| Files | GET | /files/product/:imageName | Publica |
-| Seed | GET | /seed | Bearer JWT + Rol: admin |
+| Metodo | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/auth/register` | Publico |
+| `POST` | `/auth/login` | Publico |
+| `GET` | `/auth/check-status` | Bearer JWT |
+| `GET` | `/auth/private` | Bearer JWT |
+| `GET` | `/auth/private2` | JWT + `admin` o `super-user` |
+| `GET` | `/auth/private3` | JWT + `admin` |
 
-Notas:
+Registro y login reciben `email`, `password` y `fullName` cuando corresponde. La contrasena debe tener entre 6 y 50 caracteres e incluir mayusculas, minusculas y un numero o simbolo. En rutas protegidas, envia `Authorization: Bearer <token>`.
 
-- En los endpoints con Bearer JWT, enviar el token en el header Authorization.
-- En los endpoints con rol, el usuario autenticado debe tener el rol solicitado.
+Ejemplo de registro y login:
 
-## Modulos y Funcionalidades
+```bash
+curl -X POST http://localhost:3000/api/auth/register \
+	-H 'Content-Type: application/json' \
+	-d '{"email":"user@example.com","password":"Password1","fullName":"Example User"}'
 
-### Auth
+curl -X POST http://localhost:3000/api/auth/login \
+	-H 'Content-Type: application/json' \
+	-d '{"email":"user@example.com","password":"Password1"}'
+```
 
-- Registro de usuario
-- Login con JWT
-- Verificacion de estado de autenticacion
-- Endpoints privados con control por rol
+### Productos
 
-### Products
+| Metodo | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/products` | Bearer JWT |
+| `GET` | `/products?limit=10&offset=0` | Publico |
+| `GET` | `/products/:term` | Publico |
+| `PATCH` | `/products/:id` | JWT + `admin` |
+| `DELETE` | `/products/:id` | Publico actualmente |
 
-- Crear producto (autenticado)
-- Listar productos con paginacion (limit, offset)
-- Buscar por id, slug o title
-- Actualizar producto (admin)
-- Eliminar producto
+Los productos requieren `title`, `sizes` y `gender`; tambien admiten `price`, `description`, `slug`, `stock`, `tags` e `images`. `GET /products/:term` busca por UUID, titulo exacto o slug. La respuesta expone las imagenes como un array de URLs.
 
-### Files
+### Archivos
 
-- Upload multipart de imagen para producto
-- Endpoint de consulta/entrega de imagen
+| Metodo | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/files/product` | Publico; multipart field `file` |
+| `GET` | `/files/product/:imageName` | Publico |
+
+Se aceptan imagenes con MIME `jpg`, `jpeg`, `png` o `gif`; el nombre se genera con UUID.
 
 ### Seed
 
-- Resetea tablas y carga datos de ejemplo
+| Metodo | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/seed` | JWT + `admin` |
 
-## Scripts Disponibles
+El seed elimina todos los productos y usuarios antes de insertar datos de ejemplo (2 usuarios y 52 productos). Es una operacion destructiva y debe ejecutarse solo en entornos de desarrollo o prueba.
 
-```bash
-npm run start         # inicia aplicacion
-npm run start:dev     # desarrollo con watch
-npm run start:debug   # debug con watch
-npm run build         # compila a dist
-npm run start:prod    # ejecuta build
-npm run lint          # eslint
-npm run test          # unit tests
-npm run test:e2e      # e2e tests
-npm run test:cov      # cobertura
+Credenciales incluidas para desarrollo:
+
+| Email | Contrasena | Roles |
+|---|---|---|
+| `admin@teslo.com` | `Admin123` | `admin` |
+| `admin1@teslo.com` | `Admin1234` | `user`, `super` |
+
+> Nota: el seed asigna `super`, pero el rol definido por la aplicacion para ese nivel de acceso es `super-user`. Revisa este valor antes de usar el segundo usuario para probar endpoints protegidos por rol.
+
+## WebSocket
+
+La API incluye un gateway Socket.IO en el namespace por defecto.
+
+- El token se envia durante el handshake en `client.handshake.headers.authentication`.
+- Una nueva conexion registra al usuario y desconecta su conexion anterior.
+- Evento de entrada: `message-from-client`.
+- Evento de salida: `message-from-server`.
+- Evento de presencia: `clients-updated`.
+
+Payload de mensaje:
+
+```json
+{
+	"message": "Hola"
+}
 ```
 
-## Flujo Recomendado de Desarrollo
+Las conexiones se mantienen en memoria y no estan preparadas para escalar horizontalmente sin un adaptador compartido.
 
-1. Levantar DB con Docker.
-2. Levantar API con start:dev.
-3. Cargar seed inicial.
-4. Probar endpoints desde Swagger.
-5. Validar cambios con build y lint antes de commit.
+## Documentacion OpenAPI
 
-## Notas de Produccion
+Con la API en ejecucion, abre [Swagger UI](http://localhost:3000/api) para consultar endpoints, DTOs, respuestas, codigos HTTP y autenticacion Bearer.
+
+## Estructura del proyecto
+
+```text
+src/
+|- auth/          Registro, login, JWT, guards y roles
+|- products/      Productos, DTOs y entidades relacionadas
+|- files/         Upload y entrega de imagenes
+|- seed/          Datos iniciales y endpoint de seed
+|- messages-ws/   Gateway Socket.IO
+|- common/        DTOs compartidos
+|- app.module.ts  Composicion de la aplicacion
+`- main.ts        Bootstrap, validacion, CORS y Swagger
+```
+
+## Scripts
+
+| Comando | Uso |
+|---|---|
+| `npm run start` | Inicia la API |
+| `npm run start:dev` | Desarrollo con watch |
+| `npm run start:debug` | Desarrollo con debugger |
+| `npm run build` | Compila en `dist/` |
+| `npm run start:prod` | Ejecuta la compilacion |
+| `npm run format` | Formatea TypeScript |
+| `npm run lint` | Ejecuta ESLint y aplica correcciones |
+| `npm run test` | Pruebas unitarias |
+| `npm run test:e2e` | Pruebas end-to-end |
+| `npm run test:cov` | Cobertura |
+
+## Pruebas
+
+Ejecuta la suite unitaria con:
+
+```bash
+npm test -- --runInBand
+```
+
+Antes de abrir un pull request, valida tambien:
+
+```bash
+npm run build
+npm run lint
+npm run test:e2e -- --runInBand
+```
+
+La cobertura actual es limitada. La prueba unitaria existente cubre el login y la prueba e2e requiere actualizarse para reflejar las rutas actuales de la API.
+
+## Consideraciones de produccion
+
+- Desactiva `synchronize: true` y utiliza migraciones antes de desplegar.
+- Sustituye todos los secretos y credenciales del archivo `.env.template`.
+- Cambia o elimina las credenciales del seed; nunca las uses en un entorno real.
+- Restringe CORS y protege o deshabilita el endpoint destructivo `/seed`.
+- Revisa el acceso publico actual de `DELETE /products/:id` y `POST /files/product`.
+- Los uploads no tienen limite de tamano, rate limiting, antivirus ni persistencia configurada en Docker.
+- Existe una inconsistencia conocida entre la ruta donde se guardan uploads (`static/uploads`) y la ruta usada para servir imagenes (`static/products`).
+- Configura almacenamiento persistente y una estrategia de backups para PostgreSQL y archivos.
+- Define health checks, logging y observabilidad antes de escalar la API.
+
+## Licencia
+
+El proyecto declara licencia `UNLICENSED` en `package.json`.
 
 - synchronize=true es util para desarrollo, pero no debe usarse en produccion.
 - Cambiar JWT_SECRET por un valor seguro y robusto.
